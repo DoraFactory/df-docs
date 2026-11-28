@@ -32,6 +32,16 @@ module.exports = withNextra({
         source: '/docs/pqc-auth/benchmark',
         destination: '/docs/pqc/consensus/benchmark',
         permanent: true
+      },
+      {
+        source: '/docs/pqc/auth/how-it-works',
+        destination: '/docs/pqc/account/pqc-auth-how-it-works',
+        permanent: true
+      },
+      {
+        source: '/docs/pqc/auth/cli-guide',
+        destination: '/docs/pqc/account/pqc-auth-cli-guide',
+        permanent: true
       }
     ]
   },

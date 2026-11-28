@@ -1,5 +1,6 @@
 {
   "overview": "Overview",
+  "account": "Account",
   "consensus": "Consensus",
-  "auth": "PQC Auth"
+  "ibc": "IBC"
 }

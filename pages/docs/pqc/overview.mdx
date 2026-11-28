@@ -1,13 +1,74 @@
 # Post-Quantum Cryptography on Dora Vota
 
-Dora Vota uses ML-DSA-65 signatures for three distinct purposes.
+Dora Vota is transitioning its core cryptographic layers from classical elliptic-curve signatures (`secp256k1` and `Ed25519`) to **ML-DSA-65** (Module-Lattice-Based Digital Signature Algorithm, standardized in [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) on top of **Cosmos SDK v0.55** and **CometBFT v0.40**.
 
-| Use | Who signs | What the signature authorizes |
+Quantum computers capable of running Shor's algorithm against elliptic-curve keys do not exist today, but migrating live accounts, validator sets, wallets, and cross-chain infrastructure takes time. Dora Vota takes a phased approach so users and validators can adopt post-quantum signatures today without disrupting live network operations.
+
+## Three Uses of ML-DSA-65 on Dora Vota
+
+| Layer | Mechanism | Who signs | What the signature authorizes |
+| --- | --- | --- | --- |
+| **Account** | [Native ML-DSA Account](/docs/pqc/account/native-mldsa) | An account holder using a native `ml_dsa_65` account key | All direct transactions sent by that account |
+| **Account** | [PQC Auth (`x/pqcauth`)](/docs/pqc/account/pqc-auth-how-it-works) | An existing classical account holder using both their original account key and a registered ML-DSA-65 signing key | Direct transactions and key-management actions covered by the account's protection policy |
+| **Consensus** | [Validator Consensus](/docs/pqc/consensus/key-rotation) | A validator using an ML-DSA-65 consensus key | The validator's CometBFT consensus votes and block proposals |
+
+## Post-Quantum Roadmap and Current Status
+
+Explore the live milestone graph, prerequisites, and progress on the interactive [Dora Vota Post-Quantum Roadmap](https://dorafactory.org/).
+
+After the core software upgrade (Step 2), migration branches in parallel across the **Account**, **Legacy Account (`x/pqcauth`)**, and **Consensus / IBC** tracks; **PQC-IBC** readiness is required before rotating mainnet validator consensus keys. The table below lists every roadmap milestone in the same progression order as [dorafactory.org](https://dorafactory.org/):
+
+| # | Milestone | Track | Scope | Status |
+| --- | --- | --- | --- | --- |
+| 1 | **Current classical cryptography baseline** | Software | Fix the pre-upgrade SDK v0.47 / IBC-Go v7 / CometBFT v0.37 state baseline (`secp256k1` accounts, `Ed25519` consensus) and preserve full historical state without backporting `x/pqcauth` | **Completed** |
+| 2 | **Upgrade to SDK v0.55 / CometBFT v0.40** | Software | Sequential upgrade via the SDK v0.53 / IBC-Go v10 bridge to SDK v0.55 / IBC-Go v11 / CometBFT v0.40, unlocking native ML-DSA account and consensus interfaces | **Completed** |
+| 3 | **Native ML-DSA account support** | Account | Enable SDK-native `ml_dsa_65` accounts verified directly by standard `x/auth` ([Native ML-DSA Accounts](/docs/pqc/account/native-mldsa)) | **Completed** |
+| 4 | **`x/pqcauth` protection for legacy accounts** | Software | Enable audited opt-in ML-DSA-65 hybrid signatures for legacy `secp256k1` addresses that must keep their address ([PQC Auth](/docs/pqc/account/pqc-auth-how-it-works)) | **Completed** |
+| 5 | **Native ML-DSA consensus support** | Consensus | Allowlist `ml_dsa_65` consensus keys via governance and enable on-chain `MsgRotateConsPubKey` ([Validator Consensus Key Rotation](/docs/pqc/consensus/key-rotation)) | **Completed** |
+| 6 | **Migrate legacy-account assets to ML-DSA** | Account | Default new accounts to native ML-DSA and migrate balances, staking, and permissions from address-flexible legacy accounts ([Native ML-DSA Accounts](/docs/pqc/account/native-mldsa)) | **Completed** |
+| 7 | **PQC Auth dApp** | Software | End-user dApp pairing a Cosmos wallet with Dora PQC Signer to register PQC keys, enable protection, and co-sign transfers while keeping an existing address | **In progress** |
+| 8 | **PQC-IBC** | Software / IBC | Adapt counterparty IBC light clients (CometBFT v0.38.26) and relayers (Hermes) to verify ML-DSA-65 validator headers before mainnet consensus rotation ([IBC](/docs/pqc/ibc)) | **In progress** |
+| 9 | **Rotate classical consensus keys to ML-DSA** | Consensus | Rotate production validator consensus keys to ML-DSA-65 in a voting-power-safe sequence after PQC-IBC readiness (validated at 100% voting power on `vota-testnet`; see [Benchmark](/docs/pqc/consensus/benchmark)) | **Planned** |
+| 10 | **Core on-chain PQC readiness** | Target state | Native ML-DSA accounts, audited `x/pqcauth` hybrid protection, and ML-DSA production validator consensus converge into the core post-quantum operating state | **Planned** |
+| 11 | **ML-DSA software wallet support** | Account | Software wallets natively creating, recovering, and signing transactions for `ml_dsa_65` accounts | **Planned** |
+| 12 | **Other cryptographic systems** | Software | Migrate peripheral cryptographic boundaries: P2P node keys, RPC/TLS, HSM and remote signers, relayer and operator accounts, and binary release signing | **Planned** |
+| 13 | **End-to-end PQC** | Final state | Unified, sustainable post-quantum security framework across accounts, consensus, IBC, transport, custody, and release governance | **Planned** |
+
+## Choosing an Account Path
+
+If you hold or plan to hold assets on Dora Vota, there are two post-quantum account options. They are **mutually exclusive**: a native ML-DSA account already authenticates with ML-DSA-65 at the SDK layer and cannot register `x/pqcauth`.
+
+| Dimension | [Native ML-DSA Account](/docs/pqc/account/native-mldsa) | [Classical Account + PQC Auth](/docs/pqc/account/pqc-auth-how-it-works) |
 | --- | --- | --- |
-| Validator consensus | A validator using its ML-DSA consensus key | The validator’s consensus votes |
-| Native ML-DSA account | An account holder using an ML-DSA account key | Transactions sent by that account |
-| PQC Auth | An existing account holder using the original account key and an additional ML-DSA signing key | Direct transactions covered by the account’s protection policy |
+| **Address** | New `dora1...` address (requires moving funds and restaking) | **Keeps your existing address**, balances, delegations, and on-chain history |
+| **Signing model** | Single native ML-DSA-65 signature (`SIGN_MODE_DIRECT`) | Hybrid: original classical signature + ML-DSA-65 signature in a critical tx extension (`SIGN_MODE_DIRECT`) |
+| **Signature & key overhead** | 3,309-byte signature (+ 1,952-byte public key on first transaction) | Classical signature + ~3.4 KB PQC extension on every protected transaction |
+| **Recovery mechanism** | Standard seed-phrase backup | Dedicated offline ML-DSA-65 recovery key with an immutable waiting period (default 107,520 blocks ≈ 7 days) to replace a lost PQC signing key |
+| **Best for** | New accounts, fresh deployments, and users willing to migrate assets to a new address | Existing accounts with active delegations, governance history, or large holdings that cannot easily change addresses |
 
-The [Post-Quantum Consensus Benchmark](/docs/pqc/consensus/benchmark) compares transfers from conventional and native ML-DSA accounts on the long-running testnet after validators adopted ML-DSA consensus keys.
+## Signature Size and Gas Implications
 
-To protect an existing account while keeping its address, read [How PQC Auth Works](/docs/pqc/auth/how-it-works). The [CLI Guide](/docs/pqc/auth/cli-guide) walks through registration, activation, and a protected transfer.
+ML-DSA-65 keys and signatures are significantly larger than classical elliptic-curve primitives:
+
+| Algorithm | Role | Public key | Signature |
+| --- | --- | ---: | ---: |
+| `secp256k1` | Classical account | 33 bytes | 64 bytes |
+| `Ed25519` | Classical consensus / account | 32 bytes | 64 bytes |
+| `ML-DSA-65` | Post-quantum account, PQC Auth, consensus | **1,952 bytes** | **3,309 bytes** |
+
+Because Cosmos SDK charges per-byte transaction size gas (`tx_size_cost_per_byte = 10` on Dora Vota) in addition to cryptographic signature verification (`750` gas default for `sig_verify_cost_mldsa65` and `x/pqcauth`'s `verification_gas` floor) and state reads, post-quantum transactions consume significantly more total gas than classical transactions. See [Native ML-DSA Accounts](/docs/pqc/account/native-mldsa) for measured per-transaction gas costs and the [Post-Quantum Consensus Benchmark](/docs/pqc/consensus/benchmark) for network-level throughput, latency, and node load.
+
+## Key Security Boundaries Today
+
+Before adopting post-quantum features on Dora Vota, keep these boundaries in mind:
+
+- **Dedicated mnemonics are mandatory.** Under Cosmos SDK v0.55's current derivation, with the same mnemonic, BIP39 passphrase, and HD path (`m/44'/118'/0'/0/0`), `dorad` uses the BIP32-derived `secp256k1` private key directly as the ML-DSA-65 seed. Always generate a **fresh, dedicated mnemonic** for every native ML-DSA account and every PQC Auth signing or recovery key. Never reuse a classical wallet mnemonic, and never import an ML-DSA mnemonic into a non-PQC wallet such as Keplr.
+- **Direct transactions only for PQC Auth Phase 1.** Enabling `x/pqcauth` does **not** automatically revoke or add PQC enforcement to existing `authz` grants or `feegrant` allowances. Inspect and revoke unwanted delegations separately using `dorad query pqcauth protection-readiness <ADDRESS> --node <RPC>`.
+- **Current exclusions and IBC coordination.** Multisig accounts and the SDK's Amino-only Ledger backend cannot register `x/pqcauth`. For cross-chain transfers after validator consensus rotation, counterparty chains and relayers must recognize ML-DSA-65 headers; see [Post-Quantum IBC Interoperability](/docs/pqc/ibc) for the lightweight compatibility path and live test results.
+
+## Where to Go Next
+
+- **Want a brand-new post-quantum account?** Start with [Native ML-DSA Accounts](/docs/pqc/account/native-mldsa).
+- **Want to protect an existing `dora1...` account without moving assets?** Read [PQC Auth: How It Works](/docs/pqc/account/pqc-auth-how-it-works), then follow the [PQC Auth: CLI Guide](/docs/pqc/account/pqc-auth-cli-guide).
+- **Running a validator?** Follow [Validator Consensus Key Rotation](/docs/pqc/consensus/key-rotation) and review the [Post-Quantum Consensus Benchmark](/docs/pqc/consensus/benchmark).
+- **Operating IBC relayers or counterparty chains?** Read [Post-Quantum IBC Interoperability](/docs/pqc/ibc).
