@@ -19,7 +19,8 @@
   "vota-dev": "Vota Developer Guide",
   "vota-devops": "Vota DevOps Guide",
   "vota-bobtail": {
-    "title": "Vota Incentivized Testnet"
+    "title": "Vota Incentivized Testnet",
+    "display": "hidden"
   },
   "vota-sf": {
     "title": "Vota Incentivized Testnet",
@@ -34,11 +35,15 @@
 
   "-- references": {
     "type": "separator",
-    "title": "References"
+    "title": "References",
+    "display": "hidden"
   },
   "aptos": {
     "display": "hidden",
     "title": "Aptos APIs"
   },
-  "qrng": "QRNG Faucet"
+  "qrng": {
+    "title": "QRNG Faucet",
+    "display": "hidden"
+  }
 }
