@@ -1,0 +1,95 @@
+---
+title: 'PQC Signer'
+description: 'Set up Dora PQC Signer with Keplr, verify both key backups, enable PQC protection and approve a testnet transfer.'
+---
+
+import { Screens, Screen } from '@components/PqcSignerScreens'
+
+# PQC Signer
+
+Dora PQC Signer adds a post-quantum signature to your existing Keplr account. Your address stays the same. Once protection is active, you review a transfer in PQC Signer first and then confirm it in Keplr.
+
+[Terms of Use](/docs/pqc/account/pqc-signer/terms-of-use) · [Privacy Policy](/docs/pqc/account/pqc-signer/privacy-policy)
+
+## Before you start
+
+Use Chrome with **Dora PQC Signer** and **Keplr** installed. Select a Keplr account with enough testnet DORA for fees. This guide uses the [Dora Vota Testnet Explorer](https://vota-testnet-explorer.dorafactory.org/doravotatestnet/pqcauth).
+
+The screenshots use a test account on an isolated network. Addresses, key fingerprints and password fields are masked. On the public testnet, check that **Website** shows `https://vota-testnet-explorer.dorafactory.org`. Cancel any request you do not recognize. Select a screenshot to enlarge it.
+
+## 1. Create your signer password
+
+Open PQC Signer from the Chrome toolbar. Choose a password with 15–128 characters, including an English letter, a number and a symbol. Enter it twice, review both documents and tick the agreement box. Select **Create password**.
+
+<Screens>
+  <Screen image="create-password" width={540} height={780} alt="Create password form with the agreement box unchecked">
+    This password unlocks PQC Signer on this device. You will also use it to encrypt and verify your backups.
+  </Screen>
+  <Screen image="add-account" width={540} height={780} alt="Your signer is ready with an Add account button">
+    Select <strong>Add account</strong>, then <strong>Continue in Explorer</strong>. Your Keplr account keeps its original address.
+  </Screen>
+</Screens>
+
+## 2. Connect Keplr and create two keys
+
+In Explorer, open **PQCAuth** and select **Connect PQC Signer**. Connect Keplr if prompted. Check the network and address in the extension before continuing.
+
+<Screens>
+  <Screen image="connect" width={660} height={990} alt="Connection request with Create PQC keys and I have a backup options">
+    Select <strong>Create PQC keys</strong> for a new setup. Choose <strong>I have a backup</strong> if you already saved keys for this account.
+  </Screen>
+  <Screen image="algorithms" width={660} height={1371} alt="Account name and separate signing and recovery algorithm selectors">
+    Enter a local account name. Choose a signing algorithm and select <strong>Create PQC keys</strong>. The example uses ML-DSA-65 for both keys.
+  </Screen>
+</Screens>
+
+The **signing key** approves everyday transactions. The **recovery key** authorizes replacement of a lost signing key. Signer generates two distinct keys even when they use the same algorithm. Turn on **Customize recovery algorithm** to choose a different one. Available choices depend on the network and can include **SLH-DSA-SHA2-128s**.
+
+## 3. Download and verify both backups
+
+Complete all four steps in order. Download the signing backup, verify it, download the recovery backup and verify it. At each verification step, select the file you just saved and re-enter the same password you used for that download.
+
+<Screens>
+  <Screen image="signing-backup" width={660} height={1520} alt="Step 1 of 4, download the encrypted signing backup">
+    Choose <strong>Download encrypted backup</strong>. Keep this file so you can restore the signing key on another device.
+  </Screen>
+  <Screen image="verify-recovery" width={660} height={1668} alt="Step 4 of 4, verify the selected recovery file and its key fingerprint">
+    Check that the selected file is the recovery backup. Select <strong>Verify backup</strong> to confirm it opens and matches the recovery key.
+  </Screen>
+</Screens>
+
+**Keep the recovery backup offline and separate from the signing backup.** Finish verification before locking or closing Signer. Changing your unlock password later leaves previously exported files encrypted with their original password.
+
+## 4. Register your keys in Explorer
+
+Connecting lets Explorer request signatures. You still need to register the keys on-chain. After connecting, return to **PQCAuth** and select **Enable PQC protection**. In Signer, choose **Estimate fee** to open the registration review.
+
+<Screens>
+  <Screen image="permissions" width={660} height={1433} alt="Both backups verified and connection permissions ready for review">
+    Select <strong>Connect account</strong> after reviewing the site's permissions. Each signature still requires your approval.
+  </Screen>
+  <Screen image="register" width={660} height={1917} alt="Enable PQC protection approval showing both algorithms and the network fee">
+    Check the account, key fingerprints and fee. Select <strong>Approve signature</strong> and confirm the same registration in Keplr. Registration pays a network fee without transferring funds to a recipient.
+  </Screen>
+</Screens>
+
+Protection starts in the block after registration is confirmed. Refresh the PQCAuth page and look for **PQC protection active** before sending a protected transfer.
+
+## 5. Approve a transfer
+
+Choose **Send** in Explorer, enter the recipient and amount, then select **Review transaction** in Signer. Check the recipient, amount, fee and memo in both windows. The example sends **0.001 DORA**. If the details differ from what you entered, cancel the request.
+
+<Screens>
+  <Screen image="send" width={660} height={1761} alt="PQC Signer review of a 0.001 DORA transfer and its validity height">
+    In PQC Signer, review the transfer and select <strong>Approve signature</strong>. The transaction still needs your Keplr signature.
+  </Screen>
+  <Screen image="keplr" width={660} height={1110} alt="Keplr confirmation showing the same 0.001 DORA transfer">
+    In Keplr, verify the transfer again and choose <strong>Approve</strong>. Return to Explorer and use the transaction hash to check the result.
+  </Screen>
+</Screens>
+
+If the transaction is still pending, check its hash in Explorer before sending again.
+
+## Restore access
+
+With an encrypted signing backup, connect the same Keplr address. Follow the restore prompt, or choose **I have a backup** if the setup screen appears. Select the file and enter the password used when you exported it. If you have only the recovery backup, you need the original wallet signature and the [PQC Auth CLI recovery procedure](/docs/pqc/account/pqc-auth-cli-guide) to register a replacement signing key.
